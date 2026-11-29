@@ -148,6 +148,14 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         choices=("gemini", "fake"),
         help="Con --rag, embedder del índice (por defecto gemini; fake no usa red ni cuota).",
     )
+    parser.add_argument(
+        "--tipo",
+        choices=("contrato", "faq", "politica", "runbook"),
+        help="Con --rag, busca solo en documentos de este tipo.",
+    )
+    parser.add_argument(
+        "--proveedor", help='Con --rag, busca solo en documentos de este proveedor ("PagosRed").'
+    )
     args = parser.parse_args(argv)
     if args.rag is not None:
         others = (args.prompt, args.ticket, args.agent, args.prompt_name, args.demo)
@@ -156,6 +164,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         return args
     if args.k is not None or args.embedder is not None:
         parser.error("--k y --embedder requieren --rag.")
+    if args.tipo is not None or args.proveedor is not None:
+        parser.error("--tipo y --proveedor requieren --rag.")
     if args.mcp and not args.agent:
         parser.error("--mcp requiere --agent.")
     if args.agent and (args.structured or args.tools or args.prompt_name or args.demo):
@@ -375,7 +385,7 @@ def run_rag(args: argparse.Namespace) -> int:
     """`--rag`: busca en el índice, responde con citas e imprime las fuentes (S43)."""
     from knowledge.embeddings import make_embedder
     from knowledge.rag import answer
-    from knowledge.store import STORE_PATH, EmbeddingMismatch, open_store
+    from knowledge.store import STORE_PATH, EmbeddingMismatch, build_where, open_store
 
     ingest_hint = "corre primero `uv run scripts/ingest_docs.py data/docs`"
     if not Path(STORE_PATH).exists():
@@ -394,7 +404,8 @@ def run_rag(args: argparse.Namespace) -> int:
 
     try:
         client = build_client(args)
-        result = answer(client, store, args.rag, k=args.k or RAG_K)
+        where = build_where(args.tipo, args.proveedor)
+        result = answer(client, store, args.rag, k=args.k or RAG_K, where=where)
     except ValidationError as e:
         return fail(config_error(e))
     except StructuredOutputError as e:

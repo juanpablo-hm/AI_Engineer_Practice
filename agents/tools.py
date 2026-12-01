@@ -50,6 +50,8 @@ POLITICAS: dict[str, ToolPolicy] = {
     "consultar_proveedor": ToolPolicy("lectura", timeout_s=2),
     "listar_tickets_por_proveedor": ToolPolicy("lectura", timeout_s=2),
     "crear_ticket": ToolPolicy("escritura", idempotente=True),
+    # Clase 7: embedding de la consulta y, con rerank, una llamada al LLM.
+    "buscar_documentos": ToolPolicy("lectura", timeout_s=30),
 }
 ROLES: dict[Rol, set[Permiso]] = {"lectura": {"lectura"}, "operador": {"lectura", "escritura"}}
 
@@ -91,6 +93,9 @@ class ToolRunner:
         request_id: str | None = None,
     ) -> None:
         self.tools = {tool.name: tool for tool in tools}
+        # Identifica la petición del usuario. Lo da quien crea el runner (la CLI, el
+        # server MCP); si no, uno nuevo por runner. Nunca sale del modelo.
+        self.request_id = request_id or uuid.uuid4().hex
         self.rol = rol
         self.politicas = politicas
         self.sleep = sleep

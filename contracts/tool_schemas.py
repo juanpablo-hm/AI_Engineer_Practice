@@ -20,6 +20,7 @@ from tools.tickets import (
 ErrorTipo = Literal["validacion", "negocio", "transitorio", "permanente", "permiso", "limite"]
 EstadoTicket = Literal["abierto", "en revisión", "esperando proveedor", "resuelto"]
 Prioridad = Literal["baja", "media", "alta"]
+TipoDoc = Literal["contrato", "faq", "politica", "runbook"]
 
 
 def tool_error(
@@ -102,8 +103,17 @@ class BuscarDocumentosArgs(BaseModel):
             "cláusulas, nombres de guardias"
         ),
     )
-    # TODO(clase-7): práctica guiada. Agrega `tipo` y `proveedor` para que el agente
-    # elija los filtros de la búsqueda.
+    tipo: TipoDoc | None = Field(
+        default=None,
+        description="Solo si la pregunta pide un tipo de documento, "
+        "por ejemplo 'según su contrato'. ",
+    )
+    proveedor: str | None = Field(
+        default=None,
+        description="Solo para contratos de un proveedor. "
+        "Son los proveedores con los que trabajamos: NubeHost, PagosRed "
+        "y Transportes Sierra. ",
+    )
 
 
 BUSCAR_TICKET = ToolSpec(

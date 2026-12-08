@@ -89,6 +89,7 @@ def test_unknown_tipo_is_a_validation_error(retriever):
     salida = run(runner, {"consulta": "tiempo de respuesta", "tipo": "manual"})
 
     assert salida["error"]["tipo"] == "validacion"
+    assert "tipo" in salida["error"]["mensaje"]
 
 
 def test_short_query_is_a_validation_error(retriever):

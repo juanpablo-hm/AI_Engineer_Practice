@@ -124,8 +124,13 @@ class ConsultarGrafoArgs(BaseModel):
             "(NubeHost), un equipo (Finanzas), una guardia (N2) o un servicio"
         ),
     )
-    # TODO(clase-8): práctica guiada. Agrega `hasta`, opcional: otra entidad, para que el
-    # agente pregunte qué conecta a las dos.
+    hasta: str | None = Field(
+        default=None,
+        description=(
+            "Otra entidad: úsalo cuando la pregunta sea qué conecta a dos cosas, ejemplo: "
+            "qué tiene que ver la N3 con el T-1009."
+        ),
+    )
 
 
 BUSCAR_TICKET = ToolSpec(

@@ -48,3 +48,17 @@ def test_the_cli_only_adds_the_graph_to_an_agent():
     with pytest.raises(SystemExit):
         parse_args(["--grafo", "¿Y el T-1043?"])
     assert parse_args(["--rag", "¿Y el T-1043?", "--modo", "hibrida+grafo"]).modo == "hibrida+grafo"
+
+
+def test_the_agent_asks_what_connects_two_entities(runner):
+    salida = run(runner, {"entidad": "T-1009", "hasta": "N3"})
+
+    primero, medio, ultimo = salida["ruta"]
+    assert primero == "T-1009 atendido_por Logística [tickets_db.json]"
+    assert medio.startswith("politicas/") and medio.endswith(" menciona Logística")
+    assert ultimo == medio.replace("Logística", "N3")
+    assert "ruta" not in run(runner, {"entidad": "T-1009"})
+
+
+def test_no_path_means_an_empty_route(runner):
+    assert run(runner, {"entidad": "T-1009", "hasta": "Acme Pagos"})["ruta"] == []

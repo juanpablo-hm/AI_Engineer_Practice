@@ -14,7 +14,7 @@ from memory.recuerdos import Memoria
 from scripts.memoria import ROOT, importar
 from tests.agent_helpers import answer, reply, use_tool
 from tests.conftest import FakeProvider
-from tools.memoria import consultar_memoria_tool
+from tools.memoria import consultar_memoria_tool, guardar_recuerdo_tool
 
 
 @pytest.fixture
@@ -72,3 +72,34 @@ def test_la_cli_solo_agrega_la_memoria_a_un_agente():
     assert args.memoria and args.embedder == "fake"
     with pytest.raises(SystemExit):
         parse_args(["--memoria", "¿Y el T-1043?"])
+
+
+RECUERDO = {"texto": "Cubre la guardia N2 los jueves.", "tipo": "semantico"}
+
+
+def test_guarda_un_recuerdo_nuevo(memoria):
+    runner = ToolRunner([guardar_recuerdo_tool(memoria)], rol="operador")
+    antes = len(memoria.recuerdos)
+
+    salida = runner.call("guardar_recuerdo", RECUERDO)
+
+    assert salida["guardado"] == RECUERDO["texto"]
+    assert salida["id"] in memoria.recuerdos  # el id nuevo existe en la memoria
+    assert len(memoria.recuerdos) == antes + 1
+
+
+def test_el_mismo_texto_no_se_duplica(memoria):
+    runner = ToolRunner([guardar_recuerdo_tool(memoria)], rol="operador")
+    primero = runner.call("guardar_recuerdo", RECUERDO)
+    antes = len(memoria.recuerdos)
+
+    segundo = runner.call("guardar_recuerdo", RECUERDO)
+
+    assert segundo["id"] == primero["id"]
+    assert segundo["nota"] == "Ya estaba en la memoria."
+    assert len(memoria.recuerdos) == antes
+
+
+def test_el_rol_lectura_no_puede_guardar(memoria):
+    runner = ToolRunner([guardar_recuerdo_tool(memoria)], rol="lectura")
+    assert runner.call("guardar_recuerdo", RECUERDO)["error"]["tipo"] == "permiso"

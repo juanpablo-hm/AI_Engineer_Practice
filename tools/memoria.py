@@ -31,10 +31,11 @@ def consultar_memoria(args: ConsultarMemoriaArgs, *, memoria: Memoria) -> dict:
 
 def guardar_recuerdo(args: GuardarRecuerdoArgs, *, memoria: Memoria) -> dict:
     """Escribe en el camino de la respuesta: lo que el usuario pidió recordar, al momento."""
-    # TODO(clase-9): práctica guiada. Si ya hay un recuerdo con el mismo texto, regresa
-    # {"id": su id, "nota": "Ya estaba en la memoria."}; si no, agrégalo con
-    # memoria.agregar y regresa {"id": el id nuevo, "guardado": el texto}.
-    raise NotImplementedError
+    for recuerdo in memoria.recuerdos.values():
+        if recuerdo.texto == args.texto:
+            return {"id": recuerdo.id, "nota": "Ya estaba en la memoria."}
+    nuevo = memoria.agregar(args.texto, args.tipo)
+    return {"id": nuevo.id, "guardado": nuevo.texto}
 
 
 def consultar_memoria_tool(memoria: Memoria) -> ToolSpec:
@@ -51,4 +52,19 @@ def consultar_memoria_tool(memoria: Memoria) -> ToolSpec:
         ),
         args_model=ConsultarMemoriaArgs,
         handler=partial(consultar_memoria, memoria=memoria),
+    )
+
+
+def guardar_recuerdo_tool(memoria: Memoria) -> ToolSpec:
+    """La herramienta para que el agente guarde lo que el usuario pidió recordar."""
+    return ToolSpec(
+        name="guardar_recuerdo",
+        description=(
+            "Guarda en la memoria de largo plazo lo que l usuario solicitó recordar "
+            "Por ejemplo: «Registra ...», «Recuerda que», «Anota ...», "
+            "No guardes lo que menciona de pasada. El texto escrito va en tercera persona "
+            "Regresa el id del recuerdo, si el mismo texto ya estaba, regresa u id sin duplicar"
+        ),
+        args_model=GuardarRecuerdoArgs,
+        handler=partial(guardar_recuerdo, memoria=memoria),
     )
